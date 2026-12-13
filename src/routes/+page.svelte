@@ -28,6 +28,7 @@
     let errorDialogMessage = $state("");
     let isLoading = $state(false);
     let selectedTemplate = $state("");
+    let contentTemplateSelection = $state("");
 
     function addToContent(text: string) {
         formData.content += text;
@@ -103,11 +104,23 @@
 
     <div class="content-templates">
         <span class="content-templates-label">Vorlage einfügen:</span>
-        {#each contentTemplates as template}
-            <Button type="button" variant="outline" size="sm" onclick={() => applyContentTemplate(template)}>
-                {template.label}
-            </Button>
-        {/each}
+        <!-- acts as an action menu: selection is reset after applying, so the same template can be inserted again -->
+        <Select.Root type="single" bind:value={contentTemplateSelection} onValueChange={(label: string) => {
+            const template = contentTemplates.find((t) => t.label === label);
+            if (template) applyContentTemplate(template);
+            contentTemplateSelection = "";
+        }}>
+            <Select.Trigger size="sm" class="w-[220px]" aria-label="Inhaltsvorlage einfügen">
+                Inhaltsvorlage wählen
+            </Select.Trigger>
+            <Select.Content>
+                <Select.Group>
+                    {#each contentTemplates as template (template.label)}
+                        <Select.Item value={template.label} label={template.label} />
+                    {/each}
+                </Select.Group>
+            </Select.Content>
+        </Select.Root>
     </div>
 
     <!-- Form fields -->

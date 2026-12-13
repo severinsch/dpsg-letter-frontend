@@ -45,6 +45,16 @@
         color: #555;
     }
     .markdown-preview :global(.heading-num) { margin-right: 0.2em; }
+    .markdown-preview :global(.footnote-ref) { font-size: 0.7em; line-height: 0; }
+    .markdown-preview :global(.footnotes) {
+        margin-top: 1.5rem;
+        padding-top: 0.5rem;
+        border-top: 1px solid #d1d5db;
+        font-size: 0.8rem;
+        line-height: 1.4;
+    }
+    .markdown-preview :global(.footnotes ol) { margin-bottom: 0; }
+    .markdown-preview :global(.footnotes p) { margin-bottom: 0.4rem; }
 
     .markdown-preview :global(.latex-toc) {
       margin-bottom: 2em;

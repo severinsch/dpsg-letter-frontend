@@ -73,6 +73,17 @@ import * as Accordion from "$lib/components/ui/accordion";
                     </tr>
                     <tr>
                         <td>
+                            <code>Text[^1]<br><br>[^1]: Fußnotentext</code>
+                            <small>Fußnoten stehen im PDF klein unten auf der Seite.</small>
+                        </td>
+                        <td>Text<sup>1</sup></td>
+                    </tr>
+                    <tr>
+                        <td><code>Ja [ ] Nein [x]</code></td>
+                        <td>Ja ☐ Nein ☒</td>
+                    </tr>
+                    <tr>
+                        <td>
                             <code>[toc]</code> oder <code>[agenda]</code>
                             <small>Nur wenn „Tagesordnung generieren" aktiviert ist.</small>
                         </td>

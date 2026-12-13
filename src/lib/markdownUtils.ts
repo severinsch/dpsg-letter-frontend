@@ -95,10 +95,93 @@ function renderTableBlock(content: string): string {
 // Module-level counters, reset before each parse so $derived re-renders stay consistent.
 let headingCounters = [0, 0, 0, 0, 0, 0];
 let tocList = "";
+// Footnotes ([^id] references, "[^id]: text" definitions) as supported by pandoc in the PDF.
+// Reset before each parse, like the counters above.
+let footnoteIds = new Set<string>();      // ids that have a definition (references without one stay literal, as in pandoc)
+let footnoteNumbers = new Map<string, number>();
+let footnoteHtml = new Map<string, string>();
 const marked = new Marked();
+
+const footnoteDefStart = /^\[\^([^\]\s]+)\]:[ \t]*/;
+
+// Splits a footnote definition off the start of src. Like pandoc, it continues over directly following
+// lines and over further paragraphs indented by 4 spaces or a tab.
+function splitFootnoteDef(src: string): { raw: string; id: string; text: string } | undefined {
+    const first = footnoteDefStart.exec(src);
+    if (!first) return undefined;
+    const lines = src.split("\n");
+    const body = [lines[0].slice(first[0].length)];
+    let end = 1;
+    let i = 1;
+    while (i < lines.length) {
+        const line = lines[i];
+        if (line.trim() === "") {
+            // blank lines: only part of the footnote if an indented paragraph follows
+            let j = i;
+            while (j < lines.length && lines[j].trim() === "") j++;
+            if (j < lines.length && /^( {4}|\t)/.test(lines[j])) {
+                for (let k = i; k < j; k++) body.push("");
+                i = j;
+                continue;
+            }
+            break;
+        }
+        if (footnoteDefStart.test(line)) break;
+        body.push(line.replace(/^( {4}|\t)/, ""));
+        i++;
+        end = i;
+    }
+    const raw = lines.slice(0, end).join("\n") + (end < lines.length ? "\n" : "");
+    return { raw, id: first[1], text: body.join("\n") };
+}
 
 marked.use({
     extensions: [
+        {
+            name: 'footnoteDef',
+            level: 'block',
+            start(src: string) {
+                return src.match(/^\[\^[^\]\s]+\]:/m)?.index;
+            },
+            tokenizer(src: string) {
+                const def = splitFootnoteDef(src);
+                if (def) {
+                    return {
+                        type: 'footnoteDef',
+                        raw: def.raw,
+                        id: def.id,
+                        tokens: this.lexer.blockTokens(def.text, []),
+                    };
+                }
+            },
+            renderer(token) {
+                // collected here, output at the end of the document (see renderMarkdown)
+                if (!footnoteHtml.has(token.id as string)) {
+                    footnoteHtml.set(token.id as string, this.parser.parse(token.tokens ?? []));
+                }
+                return '';
+            }
+        },
+        {
+            name: 'footnoteRef',
+            level: 'inline',
+            start(src: string) { return src.indexOf('[^'); },
+            tokenizer(src: string) {
+                const match = /^\[\^([^\]\s]+)\]/.exec(src);
+                if (match && footnoteIds.has(match[1])) {
+                    return {
+                        type: 'footnoteRef',
+                        raw: match[0],
+                        id: match[1],
+                    };
+                }
+            },
+            renderer(token) {
+                const id = token.id as string;
+                if (!footnoteNumbers.has(id)) footnoteNumbers.set(id, footnoteNumbers.size + 1);
+                return `<sup class="footnote-ref">${footnoteNumbers.get(id)}</sup>`;
+            }
+        },
         {
             name: 'atName',
             level: 'inline',
@@ -165,8 +248,21 @@ marked.use({
     }
 });
 
+/**
+ * Turns "[ ]" into ☐ and "[x]"/"[X]" into ☒, so checkboxes can be typed as plain text.
+ * Not when followed by "(", "[" or ":", which would make it a link or reference.
+ * Preview only: the API does the same with its lua filter checkboxes.lua.
+ */
+function expandCheckboxes(content: string): string {
+    return content.replace(/\[([ xX])\](?![(\[:])/g, (_, c: string) => (c === ' ' ? '☐' : '☒'));
+}
+
 export function renderMarkdown(content: string): string {
+    content = expandCheckboxes(content);
     headingCounters = [0, 0, 0, 0, 0, 0];
+    footnoteIds = new Set([...content.matchAll(/^\[\^([^\]\s]+)\]:/gm)].map(m => m[1]));
+    footnoteNumbers = new Map();
+    footnoteHtml = new Map();
     const tokens = marked.lexer(content);
     tocList = tokens
         .filter(t => t.type === "heading" && t.depth == 1)
@@ -177,5 +273,10 @@ export function renderMarkdown(content: string): string {
                   <span class="latex-toc-text">${tH.text}</span>
                 </li>`
         }, "");
-    return marked.parser(tokens) as string;
+    const html = marked.parser(tokens) as string;
+    // like pandoc: only referenced footnotes are output, numbered in order of their first reference
+    const footnotes = [...footnoteNumbers.keys()]
+        .map(id => `<li>${footnoteHtml.get(id) ?? ''}</li>`)
+        .join('');
+    return footnotes ? `${html}<section class="footnotes"><ol>${footnotes}</ol></section>` : html;
 }

@@ -2,6 +2,7 @@
 import {Button} from "$lib/components/ui/button";
 import * as Popover from "$lib/components/ui/popover";
 import * as Accordion from "$lib/components/ui/accordion";
+import {placeholderFields} from "$lib/placeholders";
 </script>
 
 <Accordion.Root type="single" class="w-full">
@@ -88,6 +89,20 @@ import * as Accordion from "$lib/components/ui/accordion";
                             <small>Nur wenn „Tagesordnung generieren" aktiviert ist.</small>
                         </td>
                         <td>Wird durch eine Tagesordnung ersetzt, die aus allen Hauptüberschriften (# ...) im Inhalt generiert wird.</td>
+                    </tr>
+                    <tr>
+                        <td>
+                            <code>StNr. {"{{taxNumber}}"}</code>
+                            <small>Platzhalter werden mit den Werten der oben gewählten Vorlage (Stamm) gefüllt. Fehlt ein Wert, ist er in der Vorschau rot markiert und das PDF wird nicht erstellt.</small>
+                        </td>
+                        <td>
+                            Verfügbare Platzhalter:
+                            <ul style="list-style-type: none; padding-left: 0;">
+                                {#each placeholderFields as field (field.name)}
+                                    <li><code style="display: inline; padding: 0 0.2rem;">{`{{${field.name}}}`}</code> {field.label}</li>
+                                {/each}
+                            </ul>
+                        </td>
                     </tr>
                     </tbody>
                 </table>

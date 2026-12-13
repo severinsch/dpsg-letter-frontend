@@ -39,8 +39,9 @@ Unterschrift: ______________________________
     {
         // Official BMF template "Bestätigung über Geldzuwendungen/Mitgliedsbeitrag" (§ 5 Abs. 1 Nr. 9 KStG,
         // BMF-Schreiben vom 07.11.2013). Wording and order of the text passages must not be changed.
-        // The issuer (Aussteller) comes from the letterhead/sidebar.
-        // Checkboxes are the Unicode characters ☐ / ☒ (the API maps them to drawn boxes).
+        // The issuer (Aussteller) comes from the letterhead/sidebar; Finanzamt, StNr., Bescheid date and place are
+        // {{placeholders}} filled from the selected org template (see placeholders.ts).
+        // Checkboxes are written as [ ] / [x] (the API turns them into drawn boxes).
         // The mandatory "Hinweis" is a footnote, so it is printed in small type at the bottom of the page.
         // Line breaks use two trailing spaces (single break in both pandoc and the marked preview).
         label: "Spendenquittung",
@@ -57,12 +58,12 @@ Tag der Zuwendung: **[TT.MM.JJJJ]**
 Es handelt sich um den Verzicht auf Erstattung von Aufwendungen:  
 Ja [ ] Nein [ ]
 
-[x] Die Einhaltung der satzungsmäßigen Voraussetzungen nach den §§ 51, 59, 60 und 61 AO wurde vom Finanzamt Freising, StNr. 115/107/80134 K03, mit Bescheid vom 23.11.2026 nach § 60a AO gesondert festgestellt. Wir fördern nach unserer Satzung die Jugendhilfe, die Erziehung und die Religion.
+[x] Die Einhaltung der satzungsmäßigen Voraussetzungen nach den §§ 51, 59, 60 und 61 AO wurde vom Finanzamt {{taxOffice}}, StNr. {{taxNumber}}, mit Bescheid vom {{taxNoticeDate}} nach § 60a AO gesondert festgestellt. Wir fördern nach unserer Satzung die Jugendhilfe, die Erziehung und die Religion.
 
 Es wird bestätigt, dass die Zuwendung nur zur Förderung der Jugendhilfe, der Erziehung und der Religion verwendet wird.
 
 \\
-Langenbach, **[TT.MM.JJJJ]** ________________________  
+{{place}}, **[TT.MM.JJJJ]** ________________________  
 (Ort, Datum und Unterschrift des Zuwendungsempfängers)
 
 [^hinweis]: Hinweis: Wer vorsätzlich oder grob fahrlässig eine unrichtige Zuwendungsbestätigung erstellt oder veranlasst, dass Zuwendungen nicht zu den in der Zuwendungsbestätigung angegebenen steuerbegünstigten Zwecken verwendet werden, haftet für die entgangene Steuer (§ 10b Abs. 4 EStG, § 9 Abs. 3 KStG, § 9 Nr. 5 GewStG).

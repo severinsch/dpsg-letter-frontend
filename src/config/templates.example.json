@@ -1,6 +1,9 @@
 {
   "langenbach": {
     "logo": "Langenbach",
-    "organizationName": "..."
+    "organizationName": "...",
+    "taxOffice": "Musterstadt",
+    "taxNumber": "123/456/78901",
+    "taxNoticeDate": "01.01.2026"
   }
 }

@@ -1,11 +1,22 @@
 import type {LetterConfigModel} from "../api";
 import templateConfigUntyped from "../config/templates.json";
 
+// Optional org template fields that are not part of the letter model sent to the API.
+// They are only used for {{placeholders}} in the content (see placeholders.ts).
+export const orgOnlyFieldKeys = [
+    "taxOffice",     // Finanzamt, e.g. "Freising"
+    "taxNumber",     // Steuernummer, e.g. "115/107/12345 K03"
+    "taxNoticeDate", // date of the notice (Bescheid) under § 60a AO, e.g. "23.11.2026"
+] as const;
+export type OrgOnlyFields = Partial<Record<typeof orgOnlyFieldKeys[number], string>>;
+
+export type OrgTemplate = Partial<LetterConfigModel> & OrgOnlyFields;
+
 interface TemplateConfig {
-    langenbach: Partial<LetterConfigModel>;
-    freising: Partial<LetterConfigModel>;
-    moosburg: Partial<LetterConfigModel>;
-    bezirk_fs: Partial<LetterConfigModel>;
+    langenbach: OrgTemplate;
+    freising: OrgTemplate;
+    moosburg: OrgTemplate;
+    bezirk_fs: OrgTemplate;
 }
 
 const templateConfig: TemplateConfig = templateConfigUntyped as TemplateConfig;
@@ -94,10 +105,27 @@ export const emptyModel: LetterConfigModel = {
     people: [],
 }
 
+function withoutOrgOnlyFields(template: OrgTemplate): Partial<LetterConfigModel> {
+    const model: OrgTemplate = {...template};
+    for (const key of orgOnlyFieldKeys) delete model[key];
+    return model;
+}
+
+// org-only fields (tax data etc.) of a template, for placeholder substitution
+export function getOrgOnlyFields(templateName: string | unknown): OrgOnlyFields {
+    if (typeof templateName !== "string") return {};
+    const template = templates[templateName] || {};
+    const fields: OrgOnlyFields = {};
+    for (const key of orgOnlyFieldKeys) {
+        if (template[key] !== undefined) fields[key] = template[key];
+    }
+    return fields;
+}
+
 // Function to apply a template to the form
 export function applyTemplate(templateName: string | unknown, formData: LetterConfigModel): LetterConfigModel {
     if (typeof templateName !== "string") return formData;
-    const selectedTemplate = templates[templateName] || {};
+    const selectedTemplate = withoutOrgOnlyFields(templates[templateName] || {});
     return {
         ...emptyModel,
         ...selectedTemplate,
@@ -114,12 +142,12 @@ const freisingTemplate = templateConfig["freising"]
 const moosburgTemplate = templateConfig["moosburg"]
 const bezirkFSTemplate = templateConfig["bezirk_fs"]
 
-const defaultTemplate: Partial<LetterConfigModel> = {
+const defaultTemplate: OrgTemplate = {
     logo: "DPSG",
     organizationName: "DPSG",
 }
 
-const templates: { [key: string]: Partial<LetterConfigModel> } = {
+const templates: { [key: string]: OrgTemplate } = {
     Langenbach: langenbachTemplate,
     Freising: freisingTemplate,
     Moosburg: moosburgTemplate,

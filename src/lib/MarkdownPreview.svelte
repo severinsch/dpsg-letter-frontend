@@ -45,6 +45,15 @@
         color: #555;
     }
     .markdown-preview :global(.heading-num) { margin-right: 0.2em; }
+    .markdown-preview :global(.placeholder-problem) {
+        background: #fee2e2;
+        color: #b91c1c;
+        outline: 1px solid #fca5a5;
+        border-radius: 3px;
+        padding: 0 0.2em;
+        font-family: ui-monospace, monospace;
+        font-size: 0.9em;
+    }
     .markdown-preview :global(.footnote-ref) { font-size: 0.7em; line-height: 0; }
     .markdown-preview :global(.footnotes) {
         margin-top: 1.5rem;

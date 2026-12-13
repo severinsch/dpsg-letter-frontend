@@ -12,7 +12,8 @@
     import { Label } from "$lib/components/ui/label";
     import {Circle} from 'svelte-loading-spinners';
     import "./createLetter.css";
-    import {applyTemplate, emptyModel, validateModel} from "$lib/modelUtils";
+    import {applyTemplate, emptyModel, getOrgOnlyFields, type OrgOnlyFields, validateModel} from "$lib/modelUtils";
+    import {placeholderErrorMessage, previewProblemMarker, substitutePlaceholders} from "$lib/placeholders";
     import {contentTemplates, type ContentTemplate} from "$lib/contentTemplates";
     import Drawer from "$lib/Drawer.svelte";
     import Help from "$lib/Help.svelte";
@@ -29,6 +30,12 @@
     let isLoading = $state(false);
     let selectedTemplate = $state("");
     let contentTemplateSelection = $state("");
+    // org-only fields (tax data) of the selected org template, used for {{placeholders}}
+    let orgOnlyFields: OrgOnlyFields = $state({});
+
+    // values for {{placeholders}}: current form data (incl. edits in the drawer) plus org-only fields
+    let placeholderValues = $derived({...orgOnlyFields, ...formData});
+    let previewContent = $derived(substitutePlaceholders(formData.content, placeholderValues, previewProblemMarker).text);
 
     function addToContent(text: string) {
         formData.content += text;
@@ -51,8 +58,17 @@
                 showErrorMessage(error)
                 return;
             }
+            const title = substitutePlaceholders(formData.title, placeholderValues);
+            const content = substitutePlaceholders(formData.content, placeholderValues);
+            const placeholderError = placeholderErrorMessage([...title.problems, ...content.problems]);
+            if (placeholderError) {
+                showErrorMessage(placeholderError);
+                return;
+            }
             isLoading = true;
-            const response = await apiClient.apiV1LetterPostRaw({letterConfigModel: formData});
+            const response = await apiClient.apiV1LetterPostRaw({
+                letterConfigModel: {...formData, title: title.text, content: content.text},
+            });
             isLoading = false;
             if (response.raw.status !== 200) {
                 showErrorMessage(`API Error: ${response.raw.status} ${response.raw.statusText}`);
@@ -84,7 +100,7 @@
     <div class="form-header">
         <h1>Brief erstellen</h1>
         <div class="header-controls">
-            <Select.Root type="single" onValueChange={(v: string) => { selectedTemplate = v; formData = applyTemplate(v, formData); }}>
+            <Select.Root type="single" onValueChange={(v: string) => { selectedTemplate = v; formData = applyTemplate(v, formData); orgOnlyFields = getOrgOnlyFields(v); }}>
                 <Select.Trigger class="w-[180px]">
                     {selectedTemplate || "Vorlage wählen"}
                 </Select.Trigger>
@@ -98,7 +114,7 @@
                     </Select.Group>
                 </Select.Content>
             </Select.Root>
-            <Drawer bind:formData={formData} />
+            <Drawer bind:formData={formData} bind:orgOnlyFields={orgOnlyFields} />
         </div>
     </div>
 
@@ -158,7 +174,7 @@
 <div class="preview-panel">
     <h2 class="preview-title">Vorschau</h2>
     {#if formData.content}
-        <MarkdownPreview content={formData.content} />
+        <MarkdownPreview content={previewContent} />
     {:else}
         <div class="preview-empty">Noch kein Inhalt vorhanden</div>
     {/if}

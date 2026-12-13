@@ -14,9 +14,11 @@ import {LetterConfigModelLogoEnum} from "../api";
 import Vorstand from "$lib/Vorstand.svelte";
 import DatePicker from "$lib/components/DatePicker.svelte";
 import BankingInformation from "$lib/BankingInformation.svelte";
+import TaxInformation from "$lib/TaxInformation.svelte";
+import type {OrgOnlyFields} from "$lib/modelUtils";
 import {CircleX, Info} from "lucide-svelte";
 
-let { formData = $bindable() }: {formData: LetterConfigModel} = $props();
+let { formData = $bindable(), orgOnlyFields = $bindable() }: {formData: LetterConfigModel, orgOnlyFields: OrgOnlyFields} = $props();
 
 function getLogo(v: string | unknown): LetterConfigModelLogoEnum {
     if (typeof v !== "string") return "DPSG";
@@ -171,6 +173,8 @@ $effect(() => {
                 <Vorstand bind:formData={formData} />
                 <Separator />
                 <BankingInformation bind:formData={formData} />
+                <Separator />
+                <TaxInformation bind:orgOnlyFields={orgOnlyFields} />
             </form>
             <Sheet.Footer>
                 <Sheet.Close>
